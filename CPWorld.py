@@ -4,6 +4,9 @@ import json
 from mpl_toolkits.basemap import Basemap
 import matplotlib.pyplot as plt
 from geopy.geocoders import Nominatim
+import streamlit as st
+from streamlit_folium import st_folium
+import folium
 
 
 def get_users():
@@ -58,41 +61,45 @@ def build(ranks, file='data.json'):
 
 def plot(ranks, file='./data_extracts/data.json'):
     color = {
-        'legendary grandmaster': 'r',
-        'international grandmaster': 'r',
-        'grandmaster': 'r',
-        'international master': 'y',
-        'master': 'y',
-        'candidate master': 'm',
-        'expert': 'b',
-        'specialist': 'c',
-        'pupil': 'g',
-        'newbie': 'w'
+        'legendary grandmaster': 'red',
+        'international grandmaster': 'red',
+        'grandmaster': 'red',
+        'international master': 'yellow',
+        'master': 'yellow',
+        'candidate master': 'magenta',
+        'expert': 'blue',
+        'specialist': 'cyan',
+        'pupil': 'green',
+        'newbie': 'white'
     }
+
     programmers = []
     with open(file) as data:
         programmers = json.load(data)
-        # print(len(programmers))
+
     if len(programmers) == 0:
-        print("Nothing to plot..")
+        st.write("Nothing to plot..")
         return
 
-    m = Basemap(projection='robin',lon_0=0,resolution='c')
-    m.drawcoastlines()
-    m.drawcountries()
-    # m.drawstates()
+    st.title("Competitive Programming World!")
 
-    print('Plotting data...')
+    # Create a folium map
+    m = folium.Map(location=[0, 0], zoom_start=2)
+
     for programmer in programmers:
         if programmer['rank'] not in ranks:
             continue
-        x, y = m(programmer['location']['longitude'], programmer['location']['latitude'])
-        m.plot(x,y, color=color[programmer['rank']], marker='x', label=programmer['rank'])
-        
-    print('Plotting finished...')
-    plt.title("Competitive Programming World!")
-    # plt.legend()
-    plt.show()
+        latitude = programmer['location']['latitude']
+        longitude = programmer['location']['longitude']
+        rank = programmer['rank']
+        folium.Marker(
+            location=[latitude, longitude],
+            popup=f"{programmer['handle']} ({rank})",
+            icon=folium.Icon(color=color[rank])
+        ).add_to(m)
+
+    # Display the map in Streamlit
+    st_folium(m, width=700, height=500)
 
 while(True):
     command = input("Input command: ").lower()
